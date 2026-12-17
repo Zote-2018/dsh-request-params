@@ -15,6 +15,7 @@
  */
 import { rename, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import z from '@deepseek-ai/schemastery'
 import { collectChannels } from './channels.js'
 import { ConfigFileError, ConfigStore, ConflictError } from './config-store.js'
 import { createInterceptor } from './interceptor.js'
@@ -33,6 +34,12 @@ const SAVE_MAX_CHARS = 2 * 1024 * 1024
 
 export const name = 'dsh-request-params'
 export const inject = ['configEditor']
+
+/** Settings edited on the Plugins page; only top-level volatile fields reach the browser half. */
+export const Config = z.object({
+  /** Show Request Parameters in DSH's left sidebar. Off hides only the entry, not the page or its rules. */
+  showSidebarEntry: z.boolean().default(true).volatile(),
+})
 
 /** A refusal the page can word in its own locale; `message` is the English fallback. */
 class ActionError extends Error {
@@ -257,6 +264,14 @@ const ACTIONS = {
   /** This plugin's version and the latest release; `refresh` checks now (self-update.js). */
   updateStatus: (m, body) => m.updates.updateStatus(body),
   setUpdateCheck: (m, body) => m.updates.setUpdateCheck(body),
+  /** Show or hide only the left sidebar entry; the page and the rules are unchanged. */
+  async setSidebarEntry(m, body) {
+    if (typeof body.showSidebarEntry !== 'boolean') throw new ActionError('bad-request', 'showSidebarEntry must be true or false')
+    const entry = m.ctx.fiber?.entry
+    if (entry === undefined) throw new ActionError('failed', 'The plugin configuration is not available')
+    await m.ctx.configEditor.edit(entry, current => ({ ...current, showSidebarEntry: body.showSidebarEntry }))
+    return { showSidebarEntry: body.showSidebarEntry }
+  },
   /** Forget the note that an upgrade from this page finished, once the page has shown it. */
   dismissUpgraded: m => m.updates.dismissUpgraded(),
   /** Install the latest release with DSH's plugin manager; answers at once, and `upgradeStatus` follows it. */

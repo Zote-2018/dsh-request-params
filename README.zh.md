@@ -46,7 +46,7 @@ dsh 只发它的模型适配器认识的字段。而 [OpenRouter](https://openro
 dsh plugin --profile web add dsh-request-params
 ```
 
-从源码运行 dsh 的话用 `pnpm dsh plugin --profile web add dsh-request-params`，然后重启 `dsh web`。侧栏的「插件」下面会出现「请求参数」。
+从源码运行 dsh 的话用 `pnpm dsh plugin --profile web add dsh-request-params`，然后重启 `dsh web`。侧栏的「插件」下面会出现「请求参数」。不想让它在侧栏占位，打开「插件 → 请求参数」页，关掉「侧栏入口」：参数照常生效，以后也能随时回到这里重新打开。
 
 想试本地目录，把名字换成 `link:/path/to/dsh-request-params`。
 
@@ -214,7 +214,7 @@ dsh plugin --profile web remove dsh-request-params
 
 | 文件 | 作用 |
 |---|---|
-| `index.js` | 宿主插件：包装 `fetch`，提供 `POST /api/dsh-request-params`（`get`、`save`、`check`、`dryRun`、`preset`、`recent`、`clearRecent`、`resetDamaged`、`channels`、`orProviders`、`orModels`、`orEndpoints`，以及更新相关的 `updateStatus`、`setUpdateCheck`、`dismissUpgraded`、`upgrade`、`upgradeStatus`、`cancelUpgrade`），规则文件变化时重新加载 |
+| `index.js` | 宿主插件：包装 `fetch`，提供 `POST /api/dsh-request-params`（`get`、`save`、`check`、`dryRun`、`preset`、`recent`、`clearRecent`、`resetDamaged`、`channels`、`orProviders`、`orModels`、`orEndpoints`、`setSidebarEntry`，以及更新相关的 `updateStatus`、`setUpdateCheck`、`dismissUpgraded`、`upgrade`、`upgradeStatus`、`cancelUpgrade`），规则文件变化时重新加载 |
 | `rules.js` | 规则引擎：校验、主机/模型/路径匹配、模板、把规则应用到请求体和请求头 |
 | `interceptor.js` | `fetch` 包装和请求日志 |
 | `presets.js` | 预设表单，以及它们生成的规则 |

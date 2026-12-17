@@ -468,6 +468,12 @@ window.__ModuleLoader__.load({
       'err.up-to-date': '已经是最新版本',
       'err.check-failed': '无法读取最新版本：{error}',
       'err.not-running': '没有正在进行的升级',
+      'sidebarSetting.title': '侧栏入口',
+      'sidebarSetting.desc': '在左侧栏显示「请求参数」。关闭后只隐藏这个入口：参数照常生效，随时可在这里重新打开。',
+      'sidebarSetting.stateOn': '已显示',
+      'sidebarSetting.stateOff': '已隐藏',
+      'sidebarSetting.saving': '正在保存…',
+      'sidebarSetting.failed': '没有保存：{error}',
     }
 
     const EN = {
@@ -923,6 +929,12 @@ window.__ModuleLoader__.load({
       'err.up-to-date': 'This is already the latest version',
       'err.check-failed': 'Could not read the latest version: {error}',
       'err.not-running': 'No upgrade is running',
+      'sidebarSetting.title': 'Sidebar entry',
+      'sidebarSetting.desc': 'Show Request Parameters in the left sidebar. Turning this off hides only the entry: your parameters still apply. Turn it back on here at any time.',
+      'sidebarSetting.stateOn': 'Shown',
+      'sidebarSetting.stateOff': 'Hidden',
+      'sidebarSetting.saving': 'Saving…',
+      'sidebarSetting.failed': 'Not saved: {error}',
     }
 
     const CSS = `
@@ -1178,6 +1190,23 @@ window.__ModuleLoader__.load({
 @container rp-page (max-width: 760px) { .rp-split { grid-template-columns: minmax(0, 1fr); gap: 16px; } .rp-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; } .rp-navlabel, .rp-navsub, .rp-navhint, .rp-navicon { display: none; } .rp-navitem { width: auto; min-height: 30px; padding: 3px 12px; border: .5px solid var(--rp-line2); border-radius: 999px; } }
 @container rp-detail (max-width: 560px) { .rp-rows { grid-template-columns: minmax(0, 1fr); gap: 4px; } .rp-rowlabel { padding-top: 10px; } .rp-rows > .rp-rowlabel:first-child { padding-top: 0; } .rp-reqwhere, .rp-cardsum, .rp-reqtag { display: none; } .rp-reqbody { padding-left: 14px; } .rp-headerrow { flex-wrap: wrap; } .rp-headerrow .rp-input:first-child { flex: 1 1 100%; } .rp-previewmodel .rp-input { width: 180px; } }
 @media (max-width: 640px) { .rp-inner { padding: 16px 16px 120px; } }
+`
+
+    const SETTING_CSS = `
+.rp-sidebar-setting-wrap { display: flex; flex-direction: column; gap: 6px; }
+.rp-sidebar-setting { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 14px 16px; border: .5px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, .35)); border-radius: 12px; }
+.rp-sidebar-setting-label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rp-sidebar-setting-title { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.rp-sidebar-setting-desc { font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
+.rp-sidebar-setting-control { flex: none; display: flex; align-items: center; gap: 8px; }
+.rp-sidebar-setting-state { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.rp-sidebar-setting-switch { flex: none; position: relative; width: 32px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: var(--dsw-alias-border-l4, rgba(127, 127, 127, .45)); cursor: pointer; transition: background .15s; }
+.rp-sidebar-setting-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); transition: transform .15s; }
+.rp-sidebar-setting-switch[aria-checked="true"] { background: var(--dsw-alias-state-business-primary); }
+.rp-sidebar-setting-switch[aria-checked="true"]::after { transform: translateX(12px); }
+.rp-sidebar-setting-switch:disabled { opacity: .5; cursor: default; }
+.rp-sidebar-setting-error { margin: 0; font-size: 12px; color: var(--dsw-alias-state-error-primary, #d93025); }
+@media (prefers-reduced-motion: reduce) { .rp-sidebar-setting-switch, .rp-sidebar-setting-switch::after { transition: none; } }
 `
 
     class ActionFailure extends Error {
@@ -1508,6 +1537,37 @@ window.__ModuleLoader__.load({
 
     function Switch({ checked, onChange, label, disabled }) {
       return h('button', { type: 'button', role: 'switch', className: 'rp-switch', 'aria-checked': checked, 'aria-label': label, title: label, disabled, onClick: () => onChange(!checked) })
+    }
+
+    /** The switch on the Plugins page that shows or hides this page's sidebar entry. */
+    function SidebarEntrySetting({ t, entry }) {
+      const subscribe = React.useCallback(listener => (typeof entry?.subscribe === 'function' ? entry.subscribe(listener) : () => {}), [entry])
+      const getSnapshot = React.useCallback(() => entry?.get?.() !== false, [entry])
+      const visible = React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+      const [saving, setSaving] = React.useState(false)
+      const [failure, setFailure] = React.useState(null)
+      const toggle = () => {
+        if (saving) return
+        setSaving(true)
+        setFailure(null)
+        post('setSidebarEntry', { showSidebarEntry: !visible }).then(() => setSaving(false), (error) => {
+          setSaving(false)
+          setFailure(error instanceof Error ? error.message : String(error))
+        })
+      }
+      return h('div', { className: 'rp-sidebar-setting-wrap' },
+        h('style', null, SETTING_CSS),
+        h('div', { className: 'rp-sidebar-setting' },
+          h('div', { className: 'rp-sidebar-setting-label' },
+            h('span', { className: 'rp-sidebar-setting-title' }, t('sidebarSetting.title')),
+            h('span', { className: 'rp-sidebar-setting-desc' }, t('sidebarSetting.desc'))),
+          h('div', { className: 'rp-sidebar-setting-control' },
+            h('span', { className: 'rp-sidebar-setting-state', 'aria-live': 'polite' }, saving ? t('sidebarSetting.saving') : t(visible ? 'sidebarSetting.stateOn' : 'sidebarSetting.stateOff')),
+            h('button', {
+              type: 'button', role: 'switch', className: 'rp-sidebar-setting-switch',
+              'aria-checked': visible, 'aria-label': t('sidebarSetting.title'), title: t('sidebarSetting.title'), disabled: saving, onClick: toggle,
+            }))),
+        failure === null ? null : h('p', { className: 'rp-sidebar-setting-error', role: 'alert' }, t('sidebarSetting.failed', { error: failure })))
     }
 
     function Seg({ value, options, onChange, label }) {
@@ -3398,10 +3458,29 @@ window.__ModuleLoader__.load({
 
     return {
       inject: ['slots', 'locale'],
-      apply(ctx) {
+      apply(ctx, config) {
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-request-params: dictionaries')
         const t = ctx.locale.bind(NS)
-        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 6, label: () => t('nav') }, SidebarIcon))
+        const sidebarEntry = config?.showSidebarEntry
+        ctx.slots.inject('sidebar.panellist', () => {
+          let dispose
+          const sync = () => {
+            if (sidebarEntry?.get?.() === false) {
+              dispose?.()
+              dispose = undefined
+            } else if (dispose === undefined) {
+              dispose = ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 6, label: () => t('nav') }, SidebarIcon)
+            }
+          }
+          const unsubscribe = sidebarEntry?.subscribe?.(sync)
+          sync()
+          return () => {
+            unsubscribe?.()
+            dispose?.()
+            dispose = undefined
+          }
+        })
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({ name: 'plugins.bundle.config', key: NS }, () => h(SidebarEntrySetting, { t, entry: sidebarEntry })))
         ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: PANEL_ID }, () => h(PageGuard, { t }, h(Page, { ctx, t }))))
       },
     }

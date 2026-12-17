@@ -46,7 +46,7 @@ Each *parameter* belongs to a channel (or names its own hosts, models, and paths
 dsh plugin --profile web add dsh-request-params
 ```
 
-If you run dsh from source, use `pnpm dsh plugin --profile web add dsh-request-params`. Restart `dsh web` afterwards. A **Request Params** entry appears in the sidebar below **Plugins**.
+If you run dsh from source, use `pnpm dsh plugin --profile web add dsh-request-params`. Restart `dsh web` afterwards. A **Request Params** entry appears in the sidebar below **Plugins**. To keep it out of the sidebar, open **Plugins → Request Parameters** and turn **Sidebar entry** off: the parameters still apply, and you can turn the entry back on there at any time.
 
 To try a checkout, use `link:/path/to/dsh-request-params` instead of the name.
 
@@ -214,7 +214,7 @@ Before changing the plugin, read [AGENTS.md](AGENTS.md), [docs/requirements.md](
 
 | File | Role |
 |---|---|
-| `index.js` | Host plugin: wraps `fetch`, serves `POST /api/dsh-request-params` (`get`, `save`, `check`, `dryRun`, `preset`, `recent`, `clearRecent`, `resetDamaged`, `channels`, `orProviders`, `orModels`, `orEndpoints`, and the update actions `updateStatus`, `setUpdateCheck`, `dismissUpgraded`, `upgrade`, `upgradeStatus`, `cancelUpgrade`), reloads the rules when the file changes |
+| `index.js` | Host plugin: wraps `fetch`, serves `POST /api/dsh-request-params` (`get`, `save`, `check`, `dryRun`, `preset`, `recent`, `clearRecent`, `resetDamaged`, `channels`, `orProviders`, `orModels`, `orEndpoints`, `setSidebarEntry`, and the update actions `updateStatus`, `setUpdateCheck`, `dismissUpgraded`, `upgrade`, `upgradeStatus`, `cancelUpgrade`), reloads the rules when the file changes |
 | `rules.js` | Rule engine: validation, host/model/path matching, templates, applying rules to a body and headers |
 | `interceptor.js` | The `fetch` wrapper and the request log |
 | `presets.js` | Preset forms and the rules they build |

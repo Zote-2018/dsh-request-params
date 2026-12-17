@@ -68,6 +68,9 @@
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
   },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

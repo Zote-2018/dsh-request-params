@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Sidebar entry switch**: the **Plugins → Request Parameters** page has a **Sidebar entry** switch. Turning it off hides only the sidebar entry; the page stays available from Plugins, and the stored parameters still apply. The switch is in the plugin configuration, not the rules file.
+
 ## 0.3.2 (2026-11-03)
 
 - An upgrade from the page now ends as failed when DSH's plugin manager gives an answer it cannot read; before, that left a promise rejection unhandled, which ends DSH.
